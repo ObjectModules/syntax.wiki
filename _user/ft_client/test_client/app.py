@@ -6,11 +6,12 @@
 
 import sys
 import csv
+import json
 
 from sys import argv
 from decimal import *
-from datetime import datetime
 from pythonCode import *
+from datetime import datetime
 
 
 script, output = argv
@@ -64,17 +65,43 @@ while (current.val <= upper_bound):
 
 # write contents to file/process etc.
 output_path = 'user_data/ft_client/test_client/results/{}'.format(output)
-results = open(output_path, 'w')
-results.truncate()
+#results = open(output_path, 'w')
+#results.truncate()
 
 # write at what power a number rolls a double
-for num in finished:
-    if None in num.colors:
-        results.write("%s %s Limit Reached\n" % (num.val, ' '.join([str(c) for c in num.colors])))
-    else:
-        results.write("%s %s\n" % (num.val, ' '.join([str(c) for c in num.colors])))
+#for num in finished:
+#    if None in num.colors:
+#        results.write("%s, %s Limit Reached\n" % (num.val, ' '.join([str(c) for c in num.colors])))
+#    else:
+#        results.write("%s, %s\n" % (num.val, ' '.join([str(c) for c in num.colors])))
 
-results.close()
+#results.close()
+
+# Load the JSON file
+with open(output_path, "r") as f:
+    data = json.load(f)
+
+# Modify data
+for org in data:
+    # 1. Add 'spin' after 'login' field
+    org_items = list(org.items())
+    modified_items = []
+    for key, value in org_items:
+        modified_items.append((key, value))
+        if key == "login":
+            modified_items.append(("spin", f"spin_{value.lower()}"))
+
+    org.clear()
+    org.update(dict(modified_items))
+
+    # 2. Modify key1 and key2 to list of dicts with 'spin'
+    for key in ["key1", "key2"]:
+        if key in org and isinstance(org[key], list):
+            org[key] = [{"name": item, "spin": f"spin_{item.lower()}"} for item in org[key]]
+
+# Save the updated JSON
+with open(output_path, "w") as f:
+    json.dump(data, f, indent=2)
 
 # Print how long it took
 #print(datetime.now() - start_time)
