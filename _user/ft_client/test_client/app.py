@@ -14,7 +14,7 @@ from pythonCode import *
 from datetime import datetime
 
 
-script, output = argv
+script, output, action_path = argv
 
 # Number parameters for the range of numbers to be tested
 lower_bound = 0#Decimal( str(input("What is the lower bound? ")) )
@@ -47,7 +47,7 @@ while (current.val <= upper_bound):
 
         #get the color that corresponds to that multiplication
         color = utilities.spin.get(mult, None) + "_" + str(num % 6)
-        print(num,mult,color)
+        #print(num,mult,color)
         current.add_color(color) #add on the power and its associated color
         current.set_roll_double() # set_roll_double(current)
         #see if there were any doubles and set the roll_double field
@@ -63,47 +63,39 @@ while (current.val <= upper_bound):
 
 # end of while loop
 
+
 # write contents to file/process etc.
 output_path = 'user_data/ft_client/test_client/results/{}'.format(output)
-#results = open(output_path, 'w')
-#results.truncate()
 
-# write at what power a number rolls a double
-#for num in finished:
-#    if None in num.colors:
-#        results.write("%s, %s Limit Reached\n" % (num.val, ' '.join([str(c) for c in num.colors])))
-#    else:
-#        results.write("%s, %s\n" % (num.val, ' '.join([str(c) for c in num.colors])))
-
-#results.close()
-
-# Load the JSON file
+# Load your JSON data
 with open(output_path, "r") as f:
     data = json.load(f)
 
-# Modify data
+counter = 0
 for org in data:
-    # 1. Add 'spin' after 'login' field
-    org_items = list(org.items())
-    modified_items = []
-    for key, value in org_items:
-        modified_items.append((key, value))
-        if key == "login":
-            modified_items.append(("spin", f"spin_{value.lower()}"))
+    new_org = {}
+    for key, value in org.items():
+        # Insert 'spin' before 'key1'
+        if key == "key1":
+            new_org["spin"] = utilities.get_val_spin(finished[counter])
+            counter += 1
+
+        # Handle key1 and key2 by wrapping each item with a spin
+        if key in ["key1", "key2"] and isinstance(value, list):
+            new_org[key] = [{"name": item, "spin": utilities.get_val_spin(finished[counter + i])} for i, item in enumerate(value)]
+            counter += len(value)
+        else:
+            new_org[key] = value
 
     org.clear()
-    org.update(dict(modified_items))
+    org.update(new_org)
 
-    # 2. Modify key1 and key2 to list of dicts with 'spin'
-    for key in ["key1", "key2"]:
-        if key in org and isinstance(org[key], list):
-            org[key] = [{"name": item, "spin": f"spin_{item.lower()}"} for item in org[key]]
-
-# Save the updated JSON
+# Save the modified JSON
 with open(output_path, "w") as f:
     json.dump(data, f, indent=2)
 
 # Print how long it took
+compile.export_model()
 #print(datetime.now() - start_time)
 
 if __name__ == '__main__':
